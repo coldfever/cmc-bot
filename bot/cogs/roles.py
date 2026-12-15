@@ -1,6 +1,7 @@
 """Acces pe server:
 1. #regulament – butonul „Accept regulamentul” dă rolul Membru (deblochează serverul).
-2. #alege-jocurile – câte o iconiță (buton) pentru fiecare joc; apăsarea pune/scoate rolul.
+2. #alege-hobby – câte o iconiță (buton) pentru fiecare hobby; apăsarea pune/scoate rolul.
+3. /reseteaza-roluri – lasă fiecărui membru doar rolurile din config (resetare_roluri).
 Butoanele rămân funcționale și după repornirea botului.
 """
 from __future__ import annotations
@@ -30,7 +31,7 @@ class AcceptRulesButton(discord.ui.DynamicItem[discord.ui.Button], template=r"cm
             await interaction.response.send_message("Rolul de membru nu există încă. Anunță staff-ul.", ephemeral=True)
             return
         pick = bot.bot_channel(guild, "alege_jocuri")
-        where = f" Acum alege-ți jocurile în {pick.mention}." if pick else ""
+        where = f" Acum alege-ți hobby-urile în {pick.mention}." if pick else ""
         if role in member.roles:
             await interaction.response.send_message(f"Ai acceptat deja regulamentul.{where}", ephemeral=True)
             return
@@ -63,7 +64,7 @@ class GameRoleButton(discord.ui.DynamicItem[discord.ui.Button], template=r"cmc:r
         bot = interaction.client
         game = bot.cfg.game(self.key)
         if game is None:
-            await interaction.response.send_message("Jocul nu mai există în configurare.", ephemeral=True)
+            await interaction.response.send_message("Hobby-ul nu mai există în configurare.", ephemeral=True)
             return
         name = game.role if self.kind == "g" else game.competitive_role
         role = bot.find_role(interaction.guild, name)
@@ -79,7 +80,7 @@ class GameRoleButton(discord.ui.DynamicItem[discord.ui.Button], template=r"cmc:r
                 await member.add_roles(role, reason="Panou jocuri")
                 msg = f"✅ Ai primit **{role.name}**."
                 if self.kind == "g":
-                    msg += " Canalele jocului au apărut în listă."
+                    msg += " Canalele au apărut în listă."
                 else:
                     msg += " Vei primi ping la turneele competitive."
         except discord.Forbidden:
@@ -103,7 +104,7 @@ class Roles(commands.Cog):
         self.bot = bot
         bot.add_dynamic_items(AcceptRulesButton, GameRoleButton)
 
-    @app_commands.command(name="panou-roluri", description="Postează iconițele de alegere a jocurilor în #alege-jocurile.")
+    @app_commands.command(name="panou-roluri", description="Postează iconițele de alegere a hobby-urilor în #alege-hobby.")
     @app_commands.default_permissions(administrator=True)
     @app_commands.guild_only()
     async def post_panel(self, interaction: discord.Interaction):
@@ -111,11 +112,11 @@ class Roles(commands.Cog):
         channel = self.bot.bot_channel(interaction.guild, "alege_jocuri") or interaction.channel
         await interaction.response.defer(ephemeral=True)
         embed = discord.Embed(
-            title="🃏 Ce jocuri joci?",
+            title="🃏 Ce hobby-uri ai?",
             description=(
-                "Ca să nu fie serverul aglomerat, canalele fiecărui joc se văd doar de cine le alege.\n"
-                "**Apasă pe iconița jocului** ca să-i vezi canalele. Apasă din nou ca să le ascunzi.\n"
-                "Poți alege oricâte jocuri."
+                "Ca să nu fie serverul aglomerat, canalele fiecărui hobby se văd doar de cine le alege.\n"
+                "**Apasă pe iconița hobby-ului** ca să-i vezi canalele. Apasă din nou ca să le ascunzi.\n"
+                "Poți alege oricâte."
             ),
             colour=discord.Colour.blurple(),
         )
@@ -123,7 +124,7 @@ class Roles(commands.Cog):
         if any(g.competitive_role for g in cfg.games):
             comp = discord.Embed(
                 title="🏆 Notificări turnee",
-                description="Vrei ping când se anunță un turneu competitiv? Apasă pe jocurile pentru care vrei notificări.",
+                description="Vrei ping când se anunță un turneu competitiv? Apasă pe hobby-urile pentru care vrei notificări.",
                 colour=discord.Colour.gold(),
             )
             await channel.send(embed=comp, view=games_view(cfg, "c"))
@@ -149,6 +150,84 @@ class Roles(commands.Cog):
                 pass
             await asyncio.sleep(0.3)
         await interaction.followup.send(f"Am dat rolul **{role.name}** la {done} membri.", ephemeral=True)
+
+    @app_commands.command(name="reseteaza-roluri",
+                          description="Scoate rolurile tuturor membrilor și lasă doar ce e în config (resetare_roluri).")
+    @app_commands.describe(simulare="Doar numără și arată ce s-ar schimba, fără să modifice nimic (implicit: da)")
+    @app_commands.default_permissions(administrator=True)
+    @app_commands.guild_only()
+    async def reset_roles(self, interaction: discord.Interaction, simulare: bool = True):
+        """Fiecare membru rămâne cu: rolurile din `da_tuturor` + cele din `pastreaza` pe care le avea.
+        Nu se ating: proprietarul serverului, boții, rolurile gestionate de Discord (boost, integrări)
+        și rolurile aflate deasupra rolului botului."""
+        guild = interaction.guild
+        cfg = self.bot.cfg
+        cfg.reload()
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        give = [r for r in (self.bot.find_role(guild, n) for n in cfg.reset_give) if r is not None]
+        missing = [n for n in cfg.reset_give if self.bot.find_role(guild, n) is None]
+        if missing:
+            await interaction.followup.send(
+                f"Nu există rolurile: {', '.join(missing)}. Rulează întâi /configureaza-server.", ephemeral=True)
+            return
+        keep = {r.id for r in (self.bot.find_role(guild, n) for n in cfg.reset_keep) if r is not None}
+        keep |= {r.id for r in give}
+        top = guild.me.top_role
+
+        if not guild.chunked:
+            await guild.chunk()
+
+        changes: list[tuple[discord.Member, list[discord.Role], list[discord.Role]]] = []
+        removed_count: dict[str, int] = {}
+        skipped_high: list[str] = []
+        for m in guild.members:
+            if m.bot or m.id == guild.owner_id:
+                continue
+            if m.top_role >= top:
+                skipped_high.append(m.display_name)
+                continue
+            remove = [r for r in m.roles if not r.is_default() and not r.managed and r.id not in keep and r < top]
+            add = [r for r in give if r not in m.roles]
+            if remove or add:
+                changes.append((m, remove, add))
+                for r in remove:
+                    removed_count[r.name] = removed_count.get(r.name, 0) + 1
+
+        kept_names = ", ".join(sorted({r.name for r in guild.roles if r.id in keep})) or "nimic"
+        lines = [
+            "SIMULARE – nu s-a modificat nimic." if simulare else "Roluri resetate:",
+            f"Membri modificați: **{len(changes)}** (din {len([m for m in guild.members if not m.bot])} oameni; "
+            f"proprietarul și boții nu sunt atinși).",
+            f"Rămân / primesc: {kept_names}.",
+        ]
+        if removed_count:
+            lines.append("Roluri scoase: " + ", ".join(f"{n} ×{c}" for n, c in sorted(removed_count.items(), key=lambda x: -x[1])))
+        gained = sum(1 for _, _, a in changes if a)
+        if gained:
+            lines.append(f"Primesc {', '.join(r.name for r in give)}: {gained} membri.")
+        if skipped_high:
+            lines.append(f"Săriți (rol mai mare decât al botului): {', '.join(skipped_high[:20])}")
+
+        if not simulare:
+            failed = 0
+            for m, remove, add in changes:
+                new_roles = [r for r in m.roles if r not in remove and not r.is_default()] + add
+                try:
+                    await m.edit(roles=new_roles, reason=f"/reseteaza-roluri de {interaction.user}")
+                except discord.HTTPException:
+                    failed += 1
+                await asyncio.sleep(0.3)
+            if failed:
+                lines.append(f"⚠️ Nu am putut modifica {failed} membri.")
+        else:
+            lines.append("\nDacă arată bine, rulează din nou cu `simulare: False`.")
+
+        text = "\n".join(lines)
+        try:
+            await interaction.followup.send(text[:1990], ephemeral=True)
+        except discord.HTTPException:
+            # pe servere mari interacțiunea poate expira (15 min); trimitem în canal
+            await interaction.channel.send(text[:1990])
 
 
 async def setup(bot):

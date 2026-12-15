@@ -10,8 +10,9 @@ Un singur bot pentru tot serverul CMC: structura serverului, bun venit, alegerea
 
 | Comandă | Cine | Ce face |
 |---|---|---|
-| `/configureaza-server` | admin | Creează rolurile, categoriile și canalele lipsă din `config/server.yaml`. Implicit e **simulare** și nu șterge niciodată nimic. |
+| `/configureaza-server` | admin | Creează rolurile, categoriile și canalele lipsă din `config/server.yaml` și redenumește ce are nume vechi (`fost`). Implicit e **simulare**. Cu `arhiveaza_vechi:True` mută canalele care nu mai sunt în config în **CMC \| Arhiva** (vizibilă doar Staff) și înlocuiește canalele text de schimburi cu forum. Nu șterge mesaje. |
 | `/panou-roluri` | admin | Postează în `#alege-jocurile` iconițele (butoanele) din care membrii își aleg jocurile și ping-urile de turneu. |
+| `/reseteaza-roluri` | admin | Lasă fiecărui membru doar rolurile din `resetare_roluri` (implicit: toți primesc Riftbound, se păstrează Membru/Staff/Judge). Proprietarul și boții nu sunt atinși. Implicit e **simulare** și arată câți membri se schimbă. |
 | `/membri-existenti` | admin | Dă rolul **Membru** tuturor celor care erau deja pe server (o singură dată, când pornești verificarea). |
 | `/posteaza-regulament` | admin | Postează regulamentul (text în `bot/cogs/admin.py`) cu butonul **„Accept regulamentul”**. |
 | `/verifica-bot` | admin | Verifică permisiunile, poziția rolului, canalele și setările. |
@@ -83,6 +84,20 @@ Planul Hobby de pe Railway costă ~5 $/lună și ajunge din plin pentru botul ă
 **Despre `ascunde_jocuri_fara_rol`:** în config e `false`, deci toată lumea vede toate jocurile. După ce membrii își aleg rolurile din `#alege-jocurile` (anunță-i), îl poți pune pe `true` și rulezi `/configureaza-server simulare:False actualizeaza_permisiuni:True`. Atunci fiecare vede doar jocurile lui.
 
 ---
+
+## Restructurarea pe hobby-uri (decembrie 2026)
+
+Categorii: Bun venit (`#bun-venit`, `#regulament`, `#anunturi`, `#alege-hobby`), Magazin si evenimente, Comunitate, apoi câte o categorie pentru **Riftbound, Pokemon, Echoes of Astra, Board Games, Wargames, Cyberpunk** (fiecare cu `#general`, `#anunturi-competitive` și forumul `#schimburi-vanzari`), Staff, Voce.
+
+Pași, în ordine:
+1. `/configureaza-server` (simulare) → citește raportul.
+2. `/configureaza-server simulare:False actualizeaza_permisiuni:True arhiveaza_vechi:True` → redenumește `#alege-jocurile` în `#alege-hobby`, Cyberpunk TCG în Cyberpunk, creează categoriile noi și forumurile, mută restul în **CMC | Arhiva** (doar Staff o vede; o poți șterge manual mai târziu).
+3. `/reseteaza-roluri` (simulare) → vezi câți membri se schimbă și ce roluri se scot.
+4. `/reseteaza-roluri simulare:False`.
+5. Șterge mesajele vechi din `#alege-hobby`, apoi `/panou-roluri`.
+6. Anunță în `#anunturi` că fiecare își poate alege hobby-urile din `#alege-hobby`.
+
+Rolurile vechi (One Piece, Magic, Neuroscape și rolurile lor competitive) rămân în lista de roluri, dar nimeni nu le mai are; le poți șterge manual din setările serverului.
 
 ## Cum intră un membru nou
 
