@@ -19,6 +19,7 @@ class ChannelSpec:
     readonly: bool = False
     topic: str | None = None
     access: str | None = None  # None = ca la categorie | membri | staff
+    old_names: list[str] = field(default_factory=list)  # nume vechi, pentru redenumire
 
 
 @dataclass
@@ -27,6 +28,7 @@ class CategorySpec:
     access: str = "public"  # public | staff | game
     channels: list[ChannelSpec] = field(default_factory=list)
     game_role: str | None = None
+    old_names: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -40,6 +42,9 @@ class Game:
     color: str | None
     card_lookup: str | None
     channels: list[ChannelSpec]
+    old_category: list[str] = field(default_factory=list)
+    old_role: list[str] = field(default_factory=list)
+    old_competitive_role: list[str] = field(default_factory=list)
 
     @property
     def announce_channel(self) -> str | None:
@@ -54,6 +59,13 @@ class Game:
         return None
 
 
+def _names(value) -> list[str]:
+    """`fost` poate fi un nume sau o listă de nume."""
+    if not value:
+        return []
+    return [value] if isinstance(value, str) else list(value)
+
+
 def _channels(raw: list[dict]) -> list[ChannelSpec]:
     return [
         ChannelSpec(
@@ -62,6 +74,7 @@ def _channels(raw: list[dict]) -> list[ChannelSpec]:
             readonly=bool(c.get("doar_citire", False)),
             topic=c.get("subiect"),
             access=c.get("acces"),
+            old_names=_names(c.get("fost")),
         )
         for c in raw
     ]
@@ -88,6 +101,10 @@ class Config:
         self.member_role: str | None = ver.get("rol", "Membru") if self.verification else None
         self.forum_tags: list[str] = raw.get("etichete_forum", [])
         self.trade_expiry_days = int(raw.get("expirare_anunturi_zile", 30))
+        self.archive_category: str = raw.get("categorie_arhiva", "CMC | Arhiva")
+        reset = raw.get("resetare_roluri") or {}
+        self.reset_give: list[str] = list(reset.get("da_tuturor", []))
+        self.reset_keep: list[str] = list(reset.get("pastreaza", []))
 
         default_game_channels = _channels(raw.get("canale_joc_standard", []))
         self.games: list[Game] = []
@@ -103,15 +120,22 @@ class Config:
                     color=g.get("culoare"),
                     card_lookup=g.get("cautare_carti"),
                     channels=_channels(g["canale"]) if "canale" in g else list(default_game_channels),
+                    old_category=_names(g.get("categorie_fost")),
+                    old_role=_names(g.get("rol_fost")),
+                    old_competitive_role=_names(g.get("rol_competitiv_fost")),
                 )
             )
 
         # Ordinea finală: categoriile publice până la Comunitate, apoi jocurile, apoi restul.
         base = [
-            CategorySpec(name=c["nume"], access=c.get("acces", "public"), channels=_channels(c.get("canale", [])))
+            CategorySpec(name=c["nume"], access=c.get("acces", "public"), channels=_channels(c.get("canale", [])),
+                         old_names=_names(c.get("fost")))
             for c in raw.get("categorii", [])
         ]
-        game_cats = [CategorySpec(name=g.category, access="game", channels=g.channels, game_role=g.role) for g in self.games]
+        game_cats = [
+            CategorySpec(name=g.category, access="game", channels=g.channels, game_role=g.role, old_names=g.old_category)
+            for g in self.games
+        ]
         idx = next((i for i, c in enumerate(base) if "comunitate" in c.name.lower()), len(base) - 1)
         self.categories: list[CategorySpec] = base[: idx + 1] + game_cats + base[idx + 1 :]
 

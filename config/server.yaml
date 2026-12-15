@@ -10,13 +10,13 @@ fus_orar: Europe/Bucharest
 
 # Dacă e true, categoriile de joc se văd DOAR de cine are rolul jocului.
 # Atenție: membrii existenți nu vor mai vedea jocurile până nu își aleg
-# rolurile în #alege-jocurile. Recomandat: pornește cu false, anunță
+# rolurile în #alege-hobby. Recomandat: pornește cu false, anunță
 # membrii, apoi treci pe true.
 ascunde_jocuri_fara_rol: true
 
 # Verificare la intrare: membrul nou vede doar categoria "Bun venit".
 # Apasă butonul "Accept regulamentul" din #regulament, primește rolul de mai jos
-# și abia apoi vede restul serverului și #alege-jocurile.
+# și abia apoi vede restul serverului și #alege-hobby.
 verificare:
   activ: true
   rol: Membru
@@ -25,7 +25,7 @@ verificare:
 canale_bot:
   bun_venit: bun-venit
   regulament: regulament
-  alege_jocuri: alege-jocurile
+  alege_jocuri: alege-hobby
   evenimente: evenimente
   rezultate: rezultate-turnee
   mod_log: mod-log
@@ -39,14 +39,22 @@ roluri:
     - { nume: Judge, culoare: "#f1c40f", separat: true }
     - { nume: Membru, culoare: "#95a5a6", separat: false }
 
-# Canalele standard ale fiecărui joc (dacă jocul nu are "canale" proprii)
+# Canalele standard ale fiecărui hobby (dacă hobby-ul nu are "canale" proprii)
+# "fost" = nume vechi; /configureaza-server redenumește canalul vechi în loc să facă unul nou.
 canale_joc_standard:
   - { nume: general, tip: text }
-  - { nume: deckbuilding-strategie, tip: text, subiect: "Liste, idei de deck, meta." }
-  - { nume: schimburi-vanzari, tip: forum, subiect: "Vând / Cumpăr / Schimb. Folosiți /anunt-schimb. Citiți regulamentul." }
   - { nume: anunturi-competitive, tip: text, doar_citire: true, subiect: "Turnee și anunțuri competitive." }
+  - { nume: schimburi-vanzari, tip: forum, subiect: "Vând / Cumpăr / Schimb. Creează o postare nouă sau folosește /anunt-schimb. Citiți regulamentul." }
 
+# Ordinea de aici = ordinea categoriilor pe server (după "CMC | Comunitate").
 jocuri:
+  - cheie: riftbound
+    nume: Riftbound
+    emoji: "🌀"
+    categorie: "CMC | Riftbound"
+    rol: Riftbound
+    rol_competitiv: Competitive Riftbound
+    culoare: "#3a86ff"
   - cheie: pokemon
     nume: Pokemon
     emoji: "⚡"
@@ -55,57 +63,41 @@ jocuri:
     rol_competitiv: Competitive Pokemon
     culoare: "#ffcb05"
     cautare_carti: pokemon
-  - cheie: onepiece
-    nume: One Piece
-    emoji: "🏴‍☠️"
-    categorie: "CMC | One Piece"
-    rol: One Piece
-    rol_competitiv: Competitive One Piece
-    culoare: "#d62828"
-  - cheie: riftbound
-    nume: Riftbound
-    emoji: "🌀"
-    categorie: "CMC | Riftbound"
-    rol: Riftbound
-    rol_competitiv: Competitive Riftbound
-    culoare: "#3a86ff"
-  - cheie: magic
-    nume: Magic
-    emoji: "🧙"
-    categorie: "CMC | Magic"
-    rol: Magic
-    rol_competitiv: Competitive Magic
-    culoare: "#8338ec"
-    cautare_carti: magic
-  - cheie: ctcg
-    nume: Cyberpunk TCG
-    emoji: "🤖"
-    categorie: "CMC | Cyberpunk TCG"
-    rol: Cyberpunk TCG
-    rol_competitiv: Competitive CTCG
-    culoare: "#fcee0a"
-    canale:
-      - { nume: general, tip: text }
-      - { nume: deckbuilding-strategie, tip: text }
-      - { nume: schimburi-vanzari, tip: forum }
-      - { nume: ctcg-announcements, tip: text, doar_citire: true, subiect: "Anunțuri competitive Cyberpunk TCG." }
-  - cheie: neuroscape
-    nume: Neuroscape
-    emoji: "🧠"
-    categorie: "CMC | Neuroscape"
-    rol: Neuroscape
-    rol_competitiv: Competitive Neuroscape
-    culoare: "#06d6a0"
+  - cheie: echoesofastra
+    nume: Echoes of Astra
+    emoji: "✨"
+    categorie: "CMC | Echoes of Astra"
+    rol: Echoes of Astra
+    rol_competitiv: Competitive Echoes of Astra
+    culoare: "#9b5de5"
   - cheie: boardgames
     nume: Board Games
     emoji: "🎲"
     categorie: "CMC | Board Games"
     rol: Board Games
+    rol_competitiv: Competitive Board Games
     culoare: "#8d6e63"
+  - cheie: wargames
+    nume: Wargames
+    emoji: "⚔️"
+    categorie: "CMC | Wargames"
+    rol: Wargames
+    rol_competitiv: Competitive Wargames
+    culoare: "#6a994e"
+  - cheie: ctcg
+    nume: Cyberpunk
+    emoji: "🤖"
+    categorie: "CMC | Cyberpunk"
+    categorie_fost: "CMC | Cyberpunk TCG"
+    rol: Cyberpunk
+    rol_fost: Cyberpunk TCG
+    rol_competitiv: Competitive Cyberpunk
+    rol_competitiv_fost: Competitive CTCG
+    culoare: "#fcee0a"
     canale:
       - { nume: general, tip: text }
-      - { nume: cauta-jucatori, tip: text, subiect: "Cine vine la o partidă?" }
-      - { nume: recomandari, tip: text }
+      - { nume: anunturi-competitive, fost: ctcg-announcements, tip: text, doar_citire: true, subiect: "Turnee și anunțuri competitive." }
+      - { nume: schimburi-vanzari, tip: forum, subiect: "Vând / Cumpăr / Schimb. Creează o postare nouă sau folosește /anunt-schimb. Citiți regulamentul." }
 
 # Categoriile care nu țin de un joc. Ordinea de aici = ordinea pe server.
 # acces: public (toată lumea) | membri (doar după acceptarea regulamentului) | staff
@@ -117,7 +109,7 @@ categorii:
       - { nume: bun-venit, tip: text, doar_citire: true }
       - { nume: regulament, tip: text, doar_citire: true }
       - { nume: anunturi, tip: text, doar_citire: true, subiect: "Anunțuri oficiale Critical Miss Club." }
-      - { nume: alege-jocurile, tip: text, doar_citire: true, acces: membri, subiect: "Apasă pe iconițe ca să vezi canalele jocurilor tale." }
+      - { nume: alege-hobby, fost: alege-jocurile, tip: text, doar_citire: true, acces: membri, subiect: "Apasă pe iconițe ca să vezi canalele hobby-urilor tale." }
 
   - nume: "CMC | Magazin si evenimente"
     acces: membri
@@ -136,6 +128,12 @@ categorii:
       - { nume: cauta-jucatori, tip: text }
       - { nume: sugestii, tip: text }
 
+  - nume: "CMC | Staff"
+    acces: staff
+    canale:
+      - { nume: staff-chat, tip: text }
+      - { nume: mod-log, tip: text }
+
   - nume: "CMC | Voce"
     acces: membri
     canale:
@@ -144,11 +142,15 @@ categorii:
       - { nume: Masa 2, tip: voce }
       - { nume: Turneu, tip: voce }
 
-  - nume: "CMC | Staff"
-    acces: staff
-    canale:
-      - { nume: staff-chat, tip: text }
-      - { nume: mod-log, tip: text }
+# Cu opțiunea arhiveaza_vechi, /configureaza-server mută aici (vizibil doar Staff)
+# canalele care nu mai sunt în config. Nu se șterge niciun mesaj.
+categorie_arhiva: "CMC | Arhiva"
+
+# /reseteaza-roluri: fiecare membru rămâne DOAR cu rolurile de mai jos.
+# Proprietarul serverului și boții nu sunt atinși niciodată.
+resetare_roluri:
+  da_tuturor: [Riftbound]          # rolurile primite de toată lumea
+  pastreaza: [Membru, Staff, Judge] # păstrate doar la cine le are deja
 
 # Etichetele create în canalele forum de schimburi
 etichete_forum: ["Vând", "Cumpăr", "Schimb", "Licitație", "Finalizat"]

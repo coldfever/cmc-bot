@@ -18,7 +18,7 @@ class Welcome(commands.Cog):
         if rules:
             desc.append(f"📜 Citește {rules.mention}")
         if pick:
-            desc.append(f"🃏 Alege-ți jocurile în {pick.mention}")
+            desc.append(f"🃏 Alege-ți hobby-urile în {pick.mention}")
         if events:
             desc.append(f"📅 Vezi turneele și serile de joc în {events.mention}")
         embed = discord.Embed(description="\n".join(desc), colour=discord.Colour.green())
